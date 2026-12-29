@@ -515,17 +515,22 @@
     });
 
     (async () => {
-      for (const u of ["./data.json?t=" + Date.now(), "/data.json?t=" + Date.now()]) {
+      const urls = ["./data.json?t=" + Date.now(), "/data.json?t=" + Date.now()];
+      let lastMsg = "";
+      for (const u of urls) {
         try {
           const res = await fetch(u, { cache: "no-store" });
-          if (!res.ok) continue;
-          const data = await res.json();
-          if (!Array.isArray(data) || !data.length) continue;
+          if (!res.ok) { lastMsg = "HTTP " + res.status; continue; }
+          const text = await res.text();
+          const data = JSON.parse(text);
+          if (!Array.isArray(data) || !data.length) { lastMsg = "Boş dizi"; continue; }
           loadDataset(data, "PDF Tam Veri");
           return;
-        } catch {}
+        } catch (e) {
+          lastMsg = (e && e.message) ? e.message : String(e);
+        }
       }
-      $("statusText").textContent = "data.json yüklenemedi";
+      $("statusText").textContent = "Hata: " + (lastMsg || "data.json okunamadı");
     })();
   </script>
 </body>
