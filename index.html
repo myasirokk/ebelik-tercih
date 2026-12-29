@@ -286,11 +286,21 @@
     let visibleCount = 30;
     let activeTur = "";
     let activeView = "kadrolar";
-    let favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
-    let lastErr = null;
+    let favs = new Set();
+    try { favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]")); } catch {}
 
     const $ = (id) => document.getElementById(id);
-    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[m]));
+    const esc = (v) => String(v ?? "")
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """)
+      .replace(/'/g, "'");
+
+    window.addEventListener("error", (ev) => {
+      const el = $("statusText");
+      if (el) el.textContent = "JS Hatası: " + (ev.message || "bilinmiyor");
+    });
 
     const toast = (msg) => {
       const el = $("toast");
@@ -301,7 +311,7 @@
     };
 
     function saveFavs() {
-      localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+      try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch {}
       updateKPIs();
     }
 
@@ -505,20 +515,17 @@
     });
 
     (async () => {
-      const urls = ["./data.json", "/data.json"];
-      for (const u of urls) {
+      for (const u of ["./data.json?t=" + Date.now(), "/data.json?t=" + Date.now()]) {
         try {
           const res = await fetch(u, { cache: "no-store" });
           if (!res.ok) continue;
           const data = await res.json();
-          if (!Array.isArray(data) || !data.length) throw new Error("Boş veri");
+          if (!Array.isArray(data) || !data.length) continue;
           loadDataset(data, "PDF Tam Veri");
           return;
-        } catch (err) {
-          lastErr = err;
-        }
+        } catch {}
       }
-      $("statusText").textContent = "Veri yüklenemedi (yenile veya bağlantıyı kontrol et)";
+      $("statusText").textContent = "data.json yüklenemedi";
     })();
   </script>
 </body>
