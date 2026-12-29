@@ -18,6 +18,9 @@
       --warn-bg: #fff8eb;
       --warn-border: #f3d28a;
       --warn-text: #7c4a03;
+      --heart-bg: #fff1f2;
+      --heart-border: #fecdd3;
+      --heart: #e11d48;
       --radius: 14px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -45,6 +48,21 @@
     }
     h1 { margin: 0; font-size: 17px; font-weight: 700; }
     .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .heart-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--heart-border);
+      background: var(--heart-bg);
+      color: var(--heart);
+      font-size: 19px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .heart-btn:active { transform: scale(0.92); }
     .btn {
       border: 1px solid var(--border);
       background: var(--surface);
@@ -151,6 +169,7 @@
       padding: 11px 0;
       border-bottom: 1px solid var(--border);
       font-size: 14px;
+      cursor: pointer;
     }
     .summary-row:last-child { border-bottom: none; }
     .bottom-nav {
@@ -187,6 +206,8 @@
       pointer-events: none;
       transition: opacity 0.2s;
       z-index: 50;
+      max-width: 92vw;
+      text-align: center;
     }
     .toast.show { opacity: 1; }
     .empty { text-align: center; padding: 36px 16px; color: var(--muted); }
@@ -198,12 +219,9 @@
     <div class="header-top">
       <div>
         <h1>Ebelik Tercih Analiz</h1>
-        <div class="sub" id="statusText">data.json yükleniyor...</div>
+        <div class="sub" id="statusText">Veriler yükleniyor...</div>
       </div>
-      <label class="btn">
-        JSON Yükle
-        <input type="file" id="fileInput" accept=".json,application/json" hidden />
-      </label>
+      <button class="heart-btn" id="heartBtn" type="button" aria-label="Kalp" title="Senin için">♥</button>
     </div>
   </header>
 
@@ -227,15 +245,15 @@
           </select>
         </div>
         <div class="chips" id="turChips">
-          <button class="chip active" data-tur="">Tümü</button>
-          <button class="chip" data-tur="Hastane">Hastane</button>
-          <button class="chip" data-tur="İlçe Sağlık Md.">İlçe Sağlık Md.</button>
-          <button class="chip" data-tur="TSM">TSM</button>
-          <button class="chip" data-tur="ASM">ASM</button>
+          <button class="chip active" type="button" data-tur="">Tümü</button>
+          <button class="chip" type="button" data-tur="Hastane">Hastane</button>
+          <button class="chip" type="button" data-tur="İlçe Sağlık Md.">İlçe Sağlık Md.</button>
+          <button class="chip" type="button" data-tur="TSM">TSM</button>
+          <button class="chip" type="button" data-tur="ASM">ASM</button>
         </div>
       </div>
       <div id="listContainer"></div>
-      <button class="btn btn-primary full-btn" id="moreBtn" style="display:none;">Daha Fazla Göster</button>
+      <button class="btn btn-primary full-btn" id="moreBtn" type="button" style="display:none;">Daha Fazla Göster</button>
     </section>
 
     <section id="view-ozet" style="display:none;">
@@ -245,9 +263,9 @@
     <section id="view-favoriler" style="display:none;">
       <div class="panel">
         <div class="row">
-          <button class="btn btn-primary" id="copyFavCodes">Kodları Kopyala</button>
-          <button class="btn" id="exportFavTxt">TXT İndir</button>
-          <button class="btn" id="clearFavs">Temizle</button>
+          <button class="btn btn-primary" id="copyFavCodes" type="button">Kodları Kopyala</button>
+          <button class="btn" id="exportFavTxt" type="button">TXT İndir</button>
+          <button class="btn" id="clearFavs" type="button">Temizle</button>
         </div>
       </div>
       <div id="favContainer"></div>
@@ -255,9 +273,9 @@
   </main>
 
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-view="kadrolar">Kadrolar</button>
-    <button class="nav-btn" data-view="ozet">İl Özeti</button>
-    <button class="nav-btn" data-view="favoriler">Favoriler</button>
+    <button class="nav-btn active" type="button" data-view="kadrolar">Kadrolar</button>
+    <button class="nav-btn" type="button" data-view="ozet">İl Özeti</button>
+    <button class="nav-btn" type="button" data-view="favoriler">Favoriler</button>
   </nav>
   <div class="toast" id="toast"></div>
 
@@ -271,12 +289,14 @@
     let favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
 
     const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[m]));
+
     const toast = (msg) => {
       const el = $("toast");
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2000);
     };
 
     function saveFavs() {
@@ -294,14 +314,18 @@
     }
 
     function populateCities() {
-      const cities = [...new Set(allData.map(r => r.il).filter(Boolean))].sort((a,b) => a.localeCompare(b, "tr"));
+      const cityCounts = new Map();
+      allData.forEach(r => {
+        if (!r.il) return;
+        cityCounts.set(r.il, (cityCounts.get(r.il) || 0) + (Number(r.pozisyon_sayisi) || 0));
+      });
+      const cities = [...cityCounts.keys()].sort((a,b) => a.localeCompare(b, "tr"));
       const sel = $("ilSelect");
-      sel.innerHTML = '<option value="">Tüm İller (' + cities.length + ')</option>';
+      sel.innerHTML = `<option value="">Tüm İller (${cities.length})</option>`;
       cities.forEach(il => {
-        const count = allData.filter(r => r.il === il).reduce((s, r) => s + (Number(r.pozisyon_sayisi) || 0), 0);
         const opt = document.createElement("option");
         opt.value = il;
-        opt.textContent = `${il} (${count})`;
+        opt.textContent = `${il} (${cityCounts.get(il)})`;
         sel.appendChild(opt);
       });
     }
@@ -321,7 +345,7 @@
         return true;
       });
 
-      if (sort === "kadro_desc") filtered.sort((a,b) => (b.pozisyon_sayisi||0) - (a.pozisyon_sayisi||0));
+      if (sort === "kadro_desc") filtered.sort((a,b) => (Number(b.pozisyon_sayisi)||0) - (Number(a.pozisyon_sayisi)||0));
       if (sort === "il_asc") filtered.sort((a,b) => (a.il||"").localeCompare(b.il||"", "tr"));
 
       visibleCount = 30;
@@ -331,23 +355,24 @@
     }
 
     function cardHTML(r) {
+      const code = esc(r.osym_kodu);
       const isFav = favs.has(r.osym_kodu);
-      const nitelikStr = (r.nitelikler && r.nitelikler.length) ? r.nitelikler.join(", ") : "4603";
+      const nitelikStr = (Array.isArray(r.nitelikler) && r.nitelikler.length) ? esc(r.nitelikler.join(", ")) : "4603";
       return `
         <article class="card">
           <div class="card-top">
-            <button class="osym-btn" onclick="copyCode('${r.osym_kodu}')">ÖSYM: ${r.osym_kodu}</button>
-            <button class="fav-btn ${isFav ? "active" : ""}" onclick="toggleFav('${r.osym_kodu}')">${isFav ? "★" : "☆"}</button>
+            <button class="osym-btn" type="button" data-copy="${code}">ÖSYM: ${code}</button>
+            <button class="fav-btn ${isFav ? "active" : ""}" type="button" data-fav="${code}" aria-label="Favori">${isFav ? "★" : "☆"}</button>
           </div>
-          <div class="kurum">${r.kurum}</div>
+          <div class="kurum">${esc(r.kurum)}</div>
           <div class="meta">
-            <span class="tag">${r.il || "-"}</span>
-            <span class="tag">${r.kurum_turu || "-"}</span>
-            <span class="tag tag-kadro">${r.pozisyon_sayisi} Kadro</span>
+            <span class="tag">${esc(r.il || "-")}</span>
+            <span class="tag">${esc(r.kurum_turu || "-")}</span>
+            <span class="tag tag-kadro">${Number(r.pozisyon_sayisi) || 0} Kadro</span>
             <span class="tag">Nit: ${nitelikStr}</span>
-            <span class="tag">s.${r.sayfa || "-"}</span>
+            <span class="tag">s.${esc(r.sayfa || "-")}</span>
           </div>
-          ${r.aciklama ? `<details><summary>45/A / Görevlendirme Notu</summary><div style="margin-top:6px;">${r.aciklama}</div></details>` : ""}
+          ${r.aciklama ? `<details><summary>45/A / Görevlendirme Notu</summary><div style="margin-top:6px;">${esc(r.aciklama)}</div></details>` : ""}
         </article>
       `;
     }
@@ -378,8 +403,8 @@
       const rows = [...map.values()].sort((a,b) => b.kadro - a.kadro);
       $("ozetContainer").innerHTML = rows.length
         ? rows.map(x => `
-            <div class="summary-row" onclick="selectCity('${x.il.replace(/'/g,"\\'")}')">
-              <div><strong>${x.il}</strong><div class="sub">${x.ilan} ilan</div></div>
+            <div class="summary-row" data-il="${esc(x.il)}">
+              <div><strong>${esc(x.il)}</strong><div class="sub">${x.ilan} ilan</div></div>
               <span class="tag tag-kadro">${x.kadro} Kadro</span>
             </div>
           `).join("")
@@ -393,23 +418,10 @@
         : '<div class="empty">Henüz favori kadro eklemediniz.</div>';
     }
 
-    window.copyCode = async (code) => {
-      try { await navigator.clipboard.writeText(code); } catch {}
-      toast(`Kopyalandı: ${code}`);
-    };
-
-    window.toggleFav = (code) => {
-      if (favs.has(code)) favs.delete(code); else favs.add(code);
-      saveFavs();
-      if (activeView === "kadrolar") renderKadrolar();
-      if (activeView === "favoriler") renderFavoriler();
-    };
-
-    window.selectCity = (il) => {
-      $("ilSelect").value = il;
-      switchView("kadrolar");
-      applyFilters();
-    };
+    async function copyText(text, msg) {
+      try { await navigator.clipboard.writeText(text); } catch {}
+      toast(msg);
+    }
 
     function switchView(view) {
       activeView = view;
@@ -428,10 +440,34 @@
       applyFilters();
     }
 
+    document.addEventListener("click", (e) => {
+      const copyBtn = e.target.closest("[data-copy]");
+      if (copyBtn) return copyText(copyBtn.dataset.copy, `Kopyalandı: ${copyBtn.dataset.copy}`);
+
+      const favBtn = e.target.closest("[data-fav]");
+      if (favBtn) {
+        const code = favBtn.dataset.fav;
+        if (favs.has(code)) favs.delete(code); else favs.add(code);
+        saveFavs();
+        if (activeView === "kadrolar") renderKadrolar();
+        if (activeView === "favoriler") renderFavoriler();
+        return;
+      }
+
+      const ilRow = e.target.closest(".summary-row[data-il]");
+      if (ilRow) {
+        $("ilSelect").value = ilRow.dataset.il;
+        switchView("kadrolar");
+        applyFilters();
+      }
+    });
+
+    $("heartBtn").addEventListener("click", () => toast("♥ En güzel tercih senin olsun!"));
     $("searchInput").addEventListener("input", applyFilters);
     $("ilSelect").addEventListener("change", applyFilters);
     $("sortSelect").addEventListener("change", applyFilters);
     $("moreBtn").addEventListener("click", () => { visibleCount += 50; renderKadrolar(); });
+
     document.querySelectorAll("#turChips .chip").forEach(ch => {
       ch.addEventListener("click", () => {
         document.querySelectorAll("#turChips .chip").forEach(x => x.classList.remove("active"));
@@ -440,21 +476,13 @@
         applyFilters();
       });
     });
+
     document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
 
-    $("fileInput").addEventListener("change", async (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const data = JSON.parse(await f.text());
-      loadDataset(data, f.name);
-      toast("JSON yüklendi");
-    });
-
-    $("copyFavCodes").addEventListener("click", async () => {
+    $("copyFavCodes").addEventListener("click", () => {
       const codes = [...favs].join("\n");
       if (!codes) return toast("Favori yok");
-      try { await navigator.clipboard.writeText(codes); } catch {}
-      toast(`${favs.size} ÖSYM kodu kopyalandı`);
+      copyText(codes, `${favs.size} ÖSYM kodu kopyalandı`);
     });
 
     $("exportFavTxt").addEventListener("click", () => {
@@ -481,7 +509,7 @@
         if (!res.ok) throw new Error();
         loadDataset(await res.json(), "PDF Tam Veri");
       } catch {
-        $("statusText").textContent = "data.json bulunamadı — JSON Yükle ile seçin";
+        $("statusText").textContent = "Veri dosyası (data.json) okunamadı";
       }
     })();
   </script>
