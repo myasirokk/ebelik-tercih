@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Ebelik Tercih Analiz — KPSS 2026-3 SB</title>
+  <style>
+    :root {
+      --bg: #f4f7f8;
+      --surface: #ffffff;
+      --surface-2: #eef3f5;
+      --text: #102a32;
+      --muted: #526d76;
+      --primary: #0f766e;
+      --primary-ink: #ffffff;
+      --primary-soft: #e6f4f1;
+      --border: #d9e4e8;
+      --warn-bg: #fff8eb;
+      --warn-border: #f3d28a;
+      --warn-text: #7c4a03;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255,255,255,0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    main { max-width: 760px; margin: 0 auto; padding: 12px 14px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; color: var(--primary); }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input[type="search"], select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .filters-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-top: 10px; padding-bottom: 2px; }
+    .chip {
+      flex: 0 0 auto;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .osym-btn {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bce3dc;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .fav-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .fav-btn.active { background: #fff3d6; border-color: #f0c259; }
+    .kurum { font-size: 14px; font-weight: 700; margin: 8px 0 6px; line-height: 1.38; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--muted); }
+    .tag { background: var(--surface-2); padding: 4px 8px; border-radius: 7px; font-weight: 600; }
+    .tag-kadro { background: #dff4ef; color: #0b5d56; }
+    details {
+      margin-top: 9px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      color: var(--warn-text);
+    }
+    summary { font-weight: 700; cursor: pointer; }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .summary-row:last-child { border-bottom: none; }
+    .bottom-nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 30;
+    }
+    .nav-btn {
+      padding: 11px 6px;
+      border: none;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 76px;
+      transform: translateX(-50%);
+      background: #102a32;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+    .empty { text-align: center; padding: 36px 16px; color: var(--muted); }
+    .full-btn { width: 100%; padding: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>Ebelik Tercih Analiz</h1>
+        <div class="sub" id="statusText">data.json yükleniyor...</div>
+      </div>
+      <label class="btn">
+        JSON Yükle
+        <input type="file" id="fileInput" accept=".json,application/json" hidden />
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Toplam Kadro</div><div class="kpi-val" id="kpiKadro">0</div></div>
+      <div class="kpi"><div class="kpi-label">İlan Sayısı</div><div class="kpi-val" id="kpiIlan">0</div></div>
+      <div class="kpi"><div class="kpi-label">İl Sayısı</div><div class="kpi-val" id="kpiIl">0</div></div>
+      <div class="kpi"><div class="kpi-label">Favorim</div><div class="kpi-val" id="kpiFav">0</div></div>
+    </div>
+
+    <section id="view-kadrolar">
+      <div class="panel">
+        <input type="search" id="searchInput" placeholder="İl, kurum, ÖSYM kodu veya birim ara..." />
+        <div class="filters-2">
+          <select id="ilSelect"><option value="">Tüm İller</option></select>
+          <select id="sortSelect">
+            <option value="default">PDF Sırası</option>
+            <option value="kadro_desc">Kadro (Çok → Az)</option>
+            <option value="il_asc">İl (A → Z)</option>
+          </select>
+        </div>
+        <div class="chips" id="turChips">
+          <button class="chip active" data-tur="">Tümü</button>
+          <button class="chip" data-tur="Hastane">Hastane</button>
+          <button class="chip" data-tur="İlçe Sağlık Md.">İlçe Sağlık Md.</button>
+          <button class="chip" data-tur="TSM">TSM</button>
+          <button class="chip" data-tur="ASM">ASM</button>
+        </div>
+      </div>
+      <div id="listContainer"></div>
+      <button class="btn btn-primary full-btn" id="moreBtn" style="display:none;">Daha Fazla Göster</button>
+    </section>
+
+    <section id="view-ozet" style="display:none;">
+      <div class="panel" id="ozetContainer"></div>
+    </section>
+
+    <section id="view-favoriler" style="display:none;">
+      <div class="panel">
+        <div class="row">
+          <button class="btn btn-primary" id="copyFavCodes">Kodları Kopyala</button>
+          <button class="btn" id="exportFavTxt">TXT İndir</button>
+          <button class="btn" id="clearFavs">Temizle</button>
+        </div>
+      </div>
+      <div id="favContainer"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="kadrolar">Kadrolar</button>
+    <button class="nav-btn" data-view="ozet">İl Özeti</button>
+    <button class="nav-btn" data-view="favoriler">Favoriler</button>
+  </nav>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const FAV_KEY = "ebelik_favs_2026_3_v1";
+    let allData = [];
+    let filtered = [];
+    let visibleCount = 30;
+    let activeTur = "";
+    let activeView = "kadrolar";
+    let favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
+
+    const $ = (id) => document.getElementById(id);
+    const toast = (msg) => {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    };
+
+    function saveFavs() {
+      localStorage.setItem(FAV_KEY, JSON.stringify([...favs]));
+      updateKPIs();
+    }
+
+    function updateKPIs() {
+      const totalKadro = filtered.reduce((s, r) => s + (Number(r.pozisyon_sayisi) || 0), 0);
+      const iller = new Set(filtered.map(r => r.il).filter(Boolean));
+      $("kpiKadro").textContent = totalKadro.toLocaleString("tr-TR");
+      $("kpiIlan").textContent = filtered.length.toLocaleString("tr-TR");
+      $("kpiIl").textContent = iller.size.toLocaleString("tr-TR");
+      $("kpiFav").textContent = favs.size.toLocaleString("tr-TR");
+    }
+
+    function populateCities() {
+      const cities = [...new Set(allData.map(r => r.il).filter(Boolean))].sort((a,b) => a.localeCompare(b, "tr"));
+      const sel = $("ilSelect");
+      sel.innerHTML = '<option value="">Tüm İller (' + cities.length + ')</option>';
+      cities.forEach(il => {
+        const count = allData.filter(r => r.il === il).reduce((s, r) => s + (Number(r.pozisyon_sayisi) || 0), 0);
+        const opt = document.createElement("option");
+        opt.value = il;
+        opt.textContent = `${il} (${count})`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function applyFilters() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      const il = $("ilSelect").value;
+      const sort = $("sortSelect").value;
+
+      filtered = allData.filter(r => {
+        if (il && r.il !== il) return false;
+        if (activeTur && r.kurum_turu !== activeTur) return false;
+        if (q) {
+          const hay = `${r.osym_kodu} ${r.il} ${r.ilce} ${r.kurum} ${r.kurum_turu}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (sort === "kadro_desc") filtered.sort((a,b) => (b.pozisyon_sayisi||0) - (a.pozisyon_sayisi||0));
+      if (sort === "il_asc") filtered.sort((a,b) => (a.il||"").localeCompare(b.il||"", "tr"));
+
+      visibleCount = 30;
+      updateKPIs();
+      renderKadrolar();
+      renderOzet();
+    }
+
+    function cardHTML(r) {
+      const isFav = favs.has(r.osym_kodu);
+      const nitelikStr = (r.nitelikler && r.nitelikler.length) ? r.nitelikler.join(", ") : "4603";
+      return `
+        <article class="card">
+          <div class="card-top">
+            <button class="osym-btn" onclick="copyCode('${r.osym_kodu}')">ÖSYM: ${r.osym_kodu}</button>
+            <button class="fav-btn ${isFav ? "active" : ""}" onclick="toggleFav('${r.osym_kodu}')">${isFav ? "★" : "☆"}</button>
+          </div>
+          <div class="kurum">${r.kurum}</div>
+          <div class="meta">
+            <span class="tag">${r.il || "-"}</span>
+            <span class="tag">${r.kurum_turu || "-"}</span>
+            <span class="tag tag-kadro">${r.pozisyon_sayisi} Kadro</span>
+            <span class="tag">Nit: ${nitelikStr}</span>
+            <span class="tag">s.${r.sayfa || "-"}</span>
+          </div>
+          ${r.aciklama ? `<details><summary>45/A / Görevlendirme Notu</summary><div style="margin-top:6px;">${r.aciklama}</div></details>` : ""}
+        </article>
+      `;
+    }
+
+    function renderKadrolar() {
+      const slice = filtered.slice(0, visibleCount);
+      $("listContainer").innerHTML = slice.length
+        ? slice.map(cardHTML).join("")
+        : '<div class="empty">Filtreye uygun EBE kadrosu bulunamadı.</div>';
+      const more = $("moreBtn");
+      if (filtered.length > visibleCount) {
+        more.style.display = "block";
+        more.textContent = `Daha Fazla Göster (${visibleCount} / ${filtered.length})`;
+      } else {
+        more.style.display = "none";
+      }
+    }
+
+    function renderOzet() {
+      const map = new Map();
+      filtered.forEach(r => {
+        const il = r.il || "BİLİNMİYOR";
+        const cur = map.get(il) || { il, ilan: 0, kadro: 0 };
+        cur.ilan += 1;
+        cur.kadro += Number(r.pozisyon_sayisi) || 0;
+        map.set(il, cur);
+      });
+      const rows = [...map.values()].sort((a,b) => b.kadro - a.kadro);
+      $("ozetContainer").innerHTML = rows.length
+        ? rows.map(x => `
+            <div class="summary-row" onclick="selectCity('${x.il.replace(/'/g,"\\'")}')">
+              <div><strong>${x.il}</strong><div class="sub">${x.ilan} ilan</div></div>
+              <span class="tag tag-kadro">${x.kadro} Kadro</span>
+            </div>
+          `).join("")
+        : '<div class="empty">Özet verisi yok.</div>';
+    }
+
+    function renderFavoriler() {
+      const list = allData.filter(r => favs.has(r.osym_kodu));
+      $("favContainer").innerHTML = list.length
+        ? list.map(cardHTML).join("")
+        : '<div class="empty">Henüz favori kadro eklemediniz.</div>';
+    }
+
+    window.copyCode = async (code) => {
+      try { await navigator.clipboard.writeText(code); } catch {}
+      toast(`Kopyalandı: ${code}`);
+    };
+
+    window.toggleFav = (code) => {
+      if (favs.has(code)) favs.delete(code); else favs.add(code);
+      saveFavs();
+      if (activeView === "kadrolar") renderKadrolar();
+      if (activeView === "favoriler") renderFavoriler();
+    };
+
+    window.selectCity = (il) => {
+      $("ilSelect").value = il;
+      switchView("kadrolar");
+      applyFilters();
+    };
+
+    function switchView(view) {
+      activeView = view;
+      $("view-kadrolar").style.display = view === "kadrolar" ? "block" : "none";
+      $("view-ozet").style.display = view === "ozet" ? "block" : "none";
+      $("view-favoriler").style.display = view === "favoriler" ? "block" : "none";
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      if (view === "favoriler") renderFavoriler();
+    }
+
+    function loadDataset(data, label) {
+      allData = Array.isArray(data) ? data : [];
+      const total = allData.reduce((s, r) => s + (Number(r.pozisyon_sayisi) || 0), 0);
+      $("statusText").textContent = `${label} • ${allData.length} ilan, ${total} kadro`;
+      populateCities();
+      applyFilters();
+    }
+
+    $("searchInput").addEventListener("input", applyFilters);
+    $("ilSelect").addEventListener("change", applyFilters);
+    $("sortSelect").addEventListener("change", applyFilters);
+    $("moreBtn").addEventListener("click", () => { visibleCount += 50; renderKadrolar(); });
+    document.querySelectorAll("#turChips .chip").forEach(ch => {
+      ch.addEventListener("click", () => {
+        document.querySelectorAll("#turChips .chip").forEach(x => x.classList.remove("active"));
+        ch.classList.add("active");
+        activeTur = ch.dataset.tur;
+        applyFilters();
+      });
+    });
+    document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+
+    $("fileInput").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const data = JSON.parse(await f.text());
+      loadDataset(data, f.name);
+      toast("JSON yüklendi");
+    });
+
+    $("copyFavCodes").addEventListener("click", async () => {
+      const codes = [...favs].join("\n");
+      if (!codes) return toast("Favori yok");
+      try { await navigator.clipboard.writeText(codes); } catch {}
+      toast(`${favs.size} ÖSYM kodu kopyalandı`);
+    });
+
+    $("exportFavTxt").addEventListener("click", () => {
+      const list = allData.filter(r => favs.has(r.osym_kodu));
+      if (!list.length) return toast("Favori yok");
+      const lines = list.map((r, i) => `${i+1}. ${r.osym_kodu} - ${r.il} - ${r.kurum} (${r.pozisyon_sayisi} kadro)`);
+      const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ebelik-tercih-listem.txt";
+      a.click();
+    });
+
+    $("clearFavs").addEventListener("click", () => {
+      favs.clear();
+      saveFavs();
+      renderFavoriler();
+      toast("Favoriler temizlendi");
+    });
+
+    (async () => {
+      try {
+        const res = await fetch("./data.json", { cache: "no-store" });
+        if (!res.ok) throw new Error();
+        loadDataset(await res.json(), "PDF Tam Veri");
+      } catch {
+        $("statusText").textContent = "data.json bulunamadı — JSON Yükle ile seçin";
+      }
+    })();
+  </script>
+</body>
+</html>
