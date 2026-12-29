@@ -287,6 +287,7 @@
     let activeTur = "";
     let activeView = "kadrolar";
     let favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || "[]"));
+    let lastErr = null;
 
     const $ = (id) => document.getElementById(id);
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, m => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[m]));
@@ -504,13 +505,20 @@
     });
 
     (async () => {
-      try {
-        const res = await fetch("./data.json", { cache: "no-store" });
-        if (!res.ok) throw new Error();
-        loadDataset(await res.json(), "PDF Tam Veri");
-      } catch {
-        $("statusText").textContent = "Veri dosyası (data.json) okunamadı";
+      const urls = ["./data.json", "/data.json"];
+      for (const u of urls) {
+        try {
+          const res = await fetch(u, { cache: "no-store" });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (!Array.isArray(data) || !data.length) throw new Error("Boş veri");
+          loadDataset(data, "PDF Tam Veri");
+          return;
+        } catch (err) {
+          lastErr = err;
+        }
       }
+      $("statusText").textContent = "Veri yüklenemedi (yenile veya bağlantıyı kontrol et)";
     })();
   </script>
 </body>
